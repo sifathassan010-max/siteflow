@@ -4,9 +4,6 @@ import Nav from "@/components/nav";
 import SiteFooter from "@/components/site-footer";
 import { TOOL_PLANS, API_TOOL_PLANS } from "@/lib/pricing-data";
 import { PatreonBuyButton } from "@/components/patreon-buy-button";
-import { cookies } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
-import { isReferralTierConfigured } from "@/lib/patreon-config";
 
 export const metadata: Metadata = {
   title: "Pricing — Simple Plans for Small Business Website Tools | SiteFlow",
@@ -35,37 +32,11 @@ function Check() {
   );
 }
 
-// Is this visitor an affiliate-referred one? Either they arrived through a
-// ?ref= link (sf_ref cookie, set in src/middleware.ts) or they are logged in
-// with an account that was referred. Never throws: any failure = not referred.
-async function isReferredVisitor(): Promise<boolean> {
-  try {
-    const jar = await cookies();
-    const ref = jar.get("sf_ref")?.value ?? "";
-    if (/^[a-z0-9-]{2,64}$/.test(ref)) return true;
-    const supabase = await createClient();
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) return false;
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("referred_by_slug")
-      .eq("id", auth.user.id)
-      .maybeSingle();
-    return !!profile?.referred_by_slug;
-  } catch {
-    return false;
-  }
-}
-
 function money(n: number) {
   return n.toFixed(2);
 }
 
-export default async function PricingPage() {
-  // The affiliate card is shown to everyone; only affiliate-referred visitors
-  // get a Buy button on it (and only if the tier is configured).
-  const canBuyAffiliate = isReferralTierConfigured() && (await isReferredVisitor());
-
+export default function PricingPage() {
   return (
     <div className="min-h-screen">
       <Nav />
@@ -112,14 +83,14 @@ export default async function PricingPage() {
             </div>
           ))}
 
-          {/* Separate tier: same product, sold at the affiliate price. Always
-              visible; only visitors who came through an affiliate link can buy. */}
+          {/* Separate tier: same product at the discounted (affiliate) price. */}
           {TOOL_PLANS.filter((p) => p.referralMonthlyPrice !== undefined).map((plan) => (
             <div
               key={`${plan.name}-affiliate`}
               className="flex w-full max-w-sm flex-1 flex-col rounded-2xl border border-brand bg-white p-6 sm:min-w-[280px]"
             >
-              <h3 className="font-bold">{plan.name} Affiliate</h3>
+              <h3 className="font-bold">Chatbot Builder Discount</h3>
+              <p className="mt-1 text-sm text-slate">Available using affiliate link</p>
               <p className="mt-3 text-3xl font-bold">
                 ${money(plan.referralMonthlyPrice!)}
                 <span className="text-base font-medium text-slate">/mo</span>
@@ -144,17 +115,11 @@ export default async function PricingPage() {
               >
                 Start free trial
               </Link>
-              {canBuyAffiliate ? (
-                <PatreonBuyButton
-                  referral
-                  wrapperClassName="mt-2"
-                  className="w-full rounded-full bg-brand px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-brand-hover"
-                />
-              ) : (
-                <p className="mt-2 rounded-full border border-line px-4 py-2 text-center text-sm text-slate">
-                  Available only through an affiliate link
-                </p>
-              )}
+              <PatreonBuyButton
+                referral
+                wrapperClassName="mt-2"
+                className="w-full rounded-full bg-brand px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-brand-hover"
+              />
             </div>
           ))}
         </div>
