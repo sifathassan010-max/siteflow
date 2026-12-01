@@ -19,7 +19,11 @@ export const PATREON_JOIN_URL = "https://www.patreon.com/15895599/join";
 //
 // The Patreon tier for affiliate visitors MUST be created with exactly this
 // name (case doesn't matter, spacing does).
-export const REFERRAL_TIER_TITLE = "Chatbot Builder Affiliate";
+export const REFERRAL_TIER_TITLE = "Chatbot Builder Discount";
+
+// Older name of the same tier. Still recognised, so it works whichever of the
+// two names the Patreon tier was created with.
+const REFERRAL_TIER_ALIASES = ["Chatbot Builder Affiliate"];
 
 // Same Patreon page as everything else: the patron picks the tier there.
 // If you later get a direct link to the affiliate tier, put it here instead.
@@ -36,6 +40,7 @@ export const TIER_TOOL_MAP: Record<string, string[]> = {
   "chatbot builder": ["chatbot"],
   "all access": ["chatbot"],
   [REFERRAL_TIER_TITLE.trim().toLowerCase()]: ["chatbot"],
+  ...Object.fromEntries(REFERRAL_TIER_ALIASES.map((a) => [a.trim().toLowerCase(), ["chatbot"]])),
 };
 
 // ------------------------------------------------------------
@@ -48,7 +53,11 @@ export const FULL_PRICE_CENTS = 3999;
 export const REFERRAL_PRICE_CENTS = 3599;
 
 export function isReferralTierTitle(title: string): boolean {
-  return title.trim().toLowerCase() === REFERRAL_TIER_TITLE.trim().toLowerCase();
+  const t = title.trim().toLowerCase();
+  return (
+    t === REFERRAL_TIER_TITLE.trim().toLowerCase() ||
+    REFERRAL_TIER_ALIASES.some((a) => t === a.trim().toLowerCase())
+  );
 }
 
 // Turns a list of Patreon tier titles a patron currently has into
